@@ -158,6 +158,24 @@ function dondurKrediPaidItems(paidItems, credId, iso) {
   return { frozen, result };
 }
 
+// Eski plana yazılmış ödeme HAREKETLERİNİ (actLog) dondurur: kalem bağını koparır (v8.251).
+// GEREKÇE: hareket kalemi (kredi id + taksit idx) ile gösterir; yeni plan idx'i 1'den başlattığı için eski hareket YENİ
+// planın aynı sıradaki taksitine bağlı kalıyordu — o taksit ödenince eski hareket "geri alınabilir" olur ve geri alınırsa
+// yeni ödemeyi silerdi (6 Ara 2026, QNB). Bağ kopunca hareket salt okunur kalır ("kalem artık yok"); ödeme kaydı,
+// tutarı ve kişisi günlükte ve kişi kartında aynen durur. Saf: girdiyi MUTATE ETMEZ, yeni dizi döner.
+function dondurKrediHareketleri(actLog, credId, iso) {
+  let frozen = 0;
+  const result = (actLog || []).map(e => {
+    const r = e && e.hareket && e.hareket.ref;
+    if (r && r.k === 'cred' && r.cid != null && String(r.cid) === String(credId)) {
+      frozen++;
+      return { ...e, hareket: { ...e.hareket, ref: { k: 'cred', cid: null, ii: null }, _restructuredFrom: credId, _restructAt: iso, _eskiIi: r.ii } };
+    }
+    return e;
+  });
+  return { frozen, result };
+}
+
 export const Hesap = {
   // ── Bu ay ozeti ──────────────────────────────────────────────────────────
   // opts.all  — caller'in zaten hesapladigi all items (perf)
@@ -282,7 +300,8 @@ export const Hesap = {
   _baseOf,
   _displayNames,
   yapilandirPlan,
-  dondurKrediPaidItems
+  dondurKrediPaidItems,
+  dondurKrediHareketleri
 };
 
 window.Hesap = Hesap;

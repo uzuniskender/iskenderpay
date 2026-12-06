@@ -347,6 +347,10 @@ function saveRestructure() {
   const { result } = window.Hesap.dondurKrediPaidItems(window.paidItems, c.id, iso);
   window.Store.replace('paidItems', result);
 
+  // 2b) Eski plana yazılmış ödeme hareketlerini de dondur (v8.251): yoksa yeni planın aynı sıradaki taksitine bağlı kalır
+  const hrk = window.Hesap.dondurKrediHareketleri(window.actLog, c.id, iso);
+  if (hrk.frozen) window.Store.replace('actLog', hrk.result);
+
   // 3) Yeni planı kur (hepsi pending) + kredi alanlarını güncelle
   c.pays = window.Hesap.yapilandirPlan(start, inst, monthly);
   c.start = start;

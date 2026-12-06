@@ -1,6 +1,6 @@
 // sw.js — iskenderpay PWA cache (v8.214: salt-freeze.js — B0 auth-bagimsiz PIN salt)
 
-const CACHE = 'ip-static-86198c7';
+const CACHE = 'ip-static-e1dadfd';
 const STATIC = [
   './',
   './index.html',

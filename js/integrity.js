@@ -97,6 +97,27 @@ function normalizeBeforeSave() {
     });
     if (_bf) { _repaired += _bf; console.log('[integrity] ' + _bf + ' eksik pay id/groupId backfill edildi'); }
   } catch(e) { console.warn('[integrity] pay backfill hatasi:', e); }
+  // v8.251: yapılandırılmış kredide ESKİ plana yazılmış ödeme hareketi yeni planın aynı sıradaki taksitine bağlı kalmış
+  // olabilir (v8.250 ve öncesi yapılandırma hareketi dondurmuyordu). Yapılandırmadan ÖNCE yazılmış her hareketin kalem bağı
+  // koparılır (kural Hesap.dondurKrediHareketleri ile aynı; bu dosya içe aktarım almaz). Ödeme kaydı ve tutarı aynen kalır.
+  // Idempotent: bağı kopmuş harekette cid null olduğu için ikinci çağrı no-op.
+  try {
+    const log = window.actLog;
+    if (Array.isArray(log)) {
+      const yap = new Map();
+      (window.creds || []).forEach(c => { if (c && c.restructuredAt) yap.set(String(c.id), c.restructuredAt); });
+      let don = 0;
+      if (yap.size) log.forEach(e => {
+        const r = e && e.hareket && e.hareket.ref;
+        if (!r || r.k !== 'cred' || r.cid == null) return;
+        const iso = yap.get(String(r.cid));
+        if (!iso || !e.at || !(String(e.at) < String(iso))) return;
+        e.hareket = { ...e.hareket, ref: { k: 'cred', cid: null, ii: null }, _restructuredFrom: r.cid, _restructAt: iso, _eskiIi: r.ii };
+        don++;
+      });
+      if (don) { _repaired += don; console.log('[integrity] ' + don + ' eski plan odeme hareketi donduruldu (yapilandirilmis kredi)'); }
+    }
+  } catch(e) { console.warn('[integrity] hareket dondurma hatasi:', e); }
   return _repaired;
 }
 
