@@ -161,7 +161,7 @@ function dondurKrediPaidItems(paidItems, credId, iso) {
 // Eski plana yazılmış ödeme HAREKETLERİNİ (actLog) dondurur: kalem bağını koparır (v8.251).
 // GEREKÇE: hareket kalemi (kredi id + taksit idx) ile gösterir; yeni plan idx'i 1'den başlattığı için eski hareket YENİ
 // planın aynı sıradaki taksitine bağlı kalıyordu — o taksit ödenince eski hareket "geri alınabilir" olur ve geri alınırsa
-// yeni ödemeyi silerdi (6 Ara 2026, QNB). Bağ kopunca hareket salt okunur kalır ("kalem artık yok"); ödeme kaydı,
+// yeni ödemeyi silerdi (6 Ara 2026). Bağ kopunca hareket salt okunur kalır ("kalem artık yok"); ödeme kaydı,
 // tutarı ve kişisi günlükte ve kişi kartında aynen durur. Saf: girdiyi MUTATE ETMEZ, yeni dizi döner.
 function dondurKrediHareketleri(actLog, credId, iso) {
   let frozen = 0;
